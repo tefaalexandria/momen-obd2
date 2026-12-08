@@ -3,18 +3,18 @@ on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  import:
+  flatten:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: unzip
+      - name: flatten
         run: |
-          unzip -o 1-momen-obd2-source-v1.2.zip -d .
-          rm -f 1-momen-obd2-source-v1.2.zip
-      - name: commit
-        run: |
+          set -e
+          shopt -s dotglob
+          mv momen-obd2/* .
+          rmdir momen-obd2
           git config user.name "tefaalexandria"
           git config user.email "tefaalexandria@users.noreply.github.com"
           git add -A
-          git commit -m "استيراد كود المصدر v1.2"
+          git commit -m "نقل الملفات لجذر الريبو"
           git push
