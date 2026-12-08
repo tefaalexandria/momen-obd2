@@ -1,0 +1,67 @@
+{
+  "project_info": {
+    "project_number": "169419058788",
+    "project_id": "tawfik-apps",
+    "storage_bucket": "tawfik-apps.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169419058788:android:5343af9996c75e2bbbf971",
+        "android_client_info": {
+          "package_name": "com.maamouriyati.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMrup7_xYoN8RV1YkrltLnn4xcdPD9RvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169419058788:android:68ea5bb4d5d0448cbbf971",
+        "android_client_info": {
+          "package_name": "com.sayyanaty.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMrup7_xYoN8RV1YkrltLnn4xcdPD9RvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:169419058788:android:3aca8c7ad08d6d72bbf971",
+        "android_client_info": {
+          "package_name": "com.tefaalexandria.arabeyti"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBMrup7_xYoN8RV1YkrltLnn4xcdPD9RvI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
