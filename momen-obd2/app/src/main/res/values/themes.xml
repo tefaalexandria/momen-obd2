@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Arabeyti" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:statusBarColor">#0B3D91</item>
+        <item name="android:windowBackground">#FFF7F9FC</item>
+    </style>
+</resources>
