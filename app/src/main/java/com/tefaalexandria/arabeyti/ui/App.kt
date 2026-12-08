@@ -79,14 +79,17 @@ fun App(vm: MainViewModel = viewModel()) {
     val scanning by vm.scanning.collectAsState()
     val pickerOpen by vm.pickerOpen.collectAsState()
     val lastDev by vm.lastDevice.collectAsState()
+    val updateTag by vm.updateTag.collectAsState()
 
     val context = LocalContext.current
     var tab by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<CarProfile?>(null) }
     var crashText by remember { mutableStateOf<String?>(null) }
+    var aboutOpen by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         crashText = com.tefaalexandria.arabeyti.CrashHandler.take(context)
+        vm.checkUpdate(com.tefaalexandria.arabeyti.UpdateChecker.versionName(context))
     }
 
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
@@ -111,7 +114,10 @@ fun App(vm: MainViewModel = viewModel()) {
     }
 
     Scaffold(topBar = {
-        TopAppBar(title = { Text("Momen OBD2", fontWeight = FontWeight.Bold) })
+        TopAppBar(
+            title = { Text("Momen OBD2", fontWeight = FontWeight.Bold) },
+            actions = { TextButton(onClick = { aboutOpen = true }) { Text("عن التطبيق") } }
+        )
     }) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
             StatusCard(
@@ -166,6 +172,23 @@ fun App(vm: MainViewModel = viewModel()) {
     }
 
     if (gaugesOpen) GaugeScreen(vm)
+
+    if (aboutOpen) AboutScreen(onBack = { aboutOpen = false })
+
+    updateTag?.let { tag ->
+        AlertDialog(
+            onDismissRequest = { vm.dismissUpdate() },
+            title = { Text("فيه تحديث جديد") },
+            text = { Text("نزلت نسخة " + tag.removePrefix("v") + ". التحميل من صفحة التحديثات في المتصفح.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    vm.dismissUpdate()
+                    com.tefaalexandria.arabeyti.UpdateChecker.openReleases(context)
+                }) { Text("تحميل") }
+            },
+            dismissButton = { TextButton(onClick = { vm.dismissUpdate() }) { Text("بعدين") } }
+        )
+    }
 
     msg?.let { m -> MsgDialog(m, vm::dismissMsg) }
 

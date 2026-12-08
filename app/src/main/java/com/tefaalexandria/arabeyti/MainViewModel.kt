@@ -59,6 +59,24 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
     val cycleMs = _cycleMs.asStateFlow()
     private var gaugeJob: Job? = null
 
+    private val _updateTag = MutableStateFlow<String?>(null)
+    val updateTag = _updateTag.asStateFlow()
+    private var updateChecked = false
+
+    /** فحص التحديث في الخلفية، مرة واحدة، ولو مفيش نت بيسكت. */
+    fun checkUpdate(currentVersion: String) {
+        if (updateChecked) return
+        updateChecked = true
+        viewModelScope.launch(Dispatchers.IO) {
+            val tag = UpdateChecker.latestTag() ?: return@launch
+            if (UpdateChecker.isNewer(tag, currentVersion)) _updateTag.value = tag
+        }
+    }
+
+    fun dismissUpdate() {
+        _updateTag.value = null
+    }
+
     private val _history = MutableStateFlow<List<String>>(emptyList())
     val history = _history.asStateFlow()
     private val _log = MutableStateFlow("")
