@@ -1,0 +1,25 @@
+# Gradle
+.gradle/
+.kotlin/
+build/
+app/build/
+
+# أسرار ومحلي
+local.properties
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
+
+# مخرجات
+*.apk
+*.aab
+*.ap_
+*.dex
+
+# IDE
+.idea/
+*.iml
+.DS_Store
+captures/
