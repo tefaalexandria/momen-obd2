@@ -28,6 +28,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tefaalexandria.arabeyti.UpdateChecker
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -35,6 +38,9 @@ fun AboutScreen(onBack: () -> Unit) {
     val ctx = LocalContext.current
     val version = remember { UpdateChecker.versionLabel(ctx) }
     var error by remember { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     Scaffold(topBar = {
         TopAppBar(
@@ -52,18 +58,51 @@ fun AboutScreen(onBack: () -> Unit) {
             Text("الإصدار " + version, fontSize = 15.sp, color = Color.Gray)
             Spacer(Modifier.height(24.dp))
             Button(
+                enabled = !busy,
                 onClick = {
-                    error = if (UpdateChecker.openReleases(ctx)) null else "مفيش متصفح على الجهاز."
+                    error = null
+                    status = "بيدوّر على تحديث…"
+                    busy = true
+                    scope.launch {
+                        val rel = withContext(Dispatchers.IO) { UpdateChecker.latestRelease() }
+                        if (rel == null) {
+                            busy = false
+                            status = ""
+                            error = "مش قادر أتأكد من التحديث. اتأكد من الإنترنت وجرّب تاني."
+                            return@launch
+                        }
+                        if (!UpdateChecker.isNewer(rel.tag, UpdateChecker.versionName(ctx))) {
+                            busy = false
+                            status = "انت على آخر إصدار (" + rel.version + ")."
+                            return@launch
+                        }
+                        status = "فيه إصدار أحدث: " + rel.version + " — بنزّل…"
+                        val file = withContext(Dispatchers.IO) {
+                            UpdateChecker.downloadApk(ctx, rel) { pct -> status = "بنزّل التحديث… " + pct + "%" }
+                        }
+                        busy = false
+                        if (file == null) {
+                            status = ""
+                            error = "مش قادر أنزّل التحديث دلوقتي، أو الملف مش مطابق للبصمة. جرّب تاني بعدين."
+                        } else {
+                            status = "التنزيل خلص. كمّل من نافذة التثبيت."
+                            UpdateChecker.installApk(ctx, file)
+                        }
+                    }
                 },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("ابحث عن تحديث") }
+            ) { Text(if (busy) "بيدوّر..." else "ابحث عن تحديث") }
+            if (status.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(status, fontSize = 12.sp, color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center)
+            }
             error?.let {
                 Spacer(Modifier.height(8.dp))
                 Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                "الزرار بيفتح صفحة التحديثات في المتصفح.",
+                "الزرار بينزّل التحديث من جيت هاب ويتأكد من بصمته قبل ما يفتح مثبّت أندرويد.",
                 fontSize = 11.sp,
                 color = Color.Gray,
                 textAlign = TextAlign.Center
