@@ -1,5 +1,6 @@
 package com.tefaalexandria.arabeyti.ui
 
+import kotlinx.coroutines.launch
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
@@ -176,14 +177,40 @@ fun App(vm: MainViewModel = viewModel()) {
     if (aboutOpen) AboutScreen(onBack = { aboutOpen = false })
 
     updateTag?.let { tag ->
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        val progress = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(-1) }
+        val failed = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
         AlertDialog(
             onDismissRequest = { vm.dismissUpdate() },
             title = { Text("فيه تحديث جديد") },
-            text = { Text("نزلت نسخة " + tag.removePrefix("v") + ". التحميل من صفحة التحديثات في المتصفح.") },
+            text = {
+                Text(
+                    when {
+                        progress.value >= 0 -> "بنزّل التحديث… ${progress.value}%"
+                        failed.value -> "مش قادر أنزّل التحديث دلوقتي، أو الملف مش مطابق للبصمة. جرّب تاني بعدين."
+                        else -> "نزلت نسخة " + tag.removePrefix("v") + ". التطبيق هينزّل الملف ويتأكد من بصمته قبل التثبيت."
+                    }
+                )
+            },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.dismissUpdate()
-                    com.tefaalexandria.arabeyti.UpdateChecker.openReleases(context)
+                TextButton(enabled = progress.value < 0, onClick = {
+                    val ctx = context
+                    failed.value = false
+                    progress.value = 0
+                    scope.launch {
+                        val file = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            val r = com.tefaalexandria.arabeyti.UpdateChecker.latestRelease()
+                            if (r == null) null
+                            else com.tefaalexandria.arabeyti.UpdateChecker.downloadApk(ctx, r) { p -> progress.value = p }
+                        }
+                        progress.value = -1
+                        if (file != null) {
+                            vm.dismissUpdate()
+                            if (!com.tefaalexandria.arabeyti.UpdateChecker.installApk(ctx, file)) {
+                                com.tefaalexandria.arabeyti.UpdateChecker.openReleases(ctx)
+                            }
+                        } else failed.value = true
+                    }
                 }) { Text("تحميل") }
             },
             dismissButton = { TextButton(onClick = { vm.dismissUpdate() }) { Text("بعدين") } }
