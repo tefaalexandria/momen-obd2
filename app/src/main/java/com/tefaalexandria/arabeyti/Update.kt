@@ -42,11 +42,18 @@ object UpdateChecker {
         val tag = o.optString("tag_name").trim()
         if (tag.isEmpty()) return@runCatching null
         val assets = o.optJSONArray("assets") ?: return@runCatching null
+        var sidecar = ""
+        var found: Release? = null
         for (i in 0 until assets.length()) {
             val a = assets.optJSONObject(i) ?: continue
-            if (!a.optString("name").endsWith(".apk", ignoreCase = true)) continue
+            val name = a.optString("name")
+            if (name.endsWith(".apk.sha256", ignoreCase = true) || name.equals("sha256.txt", ignoreCase = true)) {
+                sidecar = a.optString("browser_download_url").trim()
+                continue
+            }
+            if (!name.endsWith(".apk", ignoreCase = true) || found != null) continue
             val digest = a.optString("digest").trim().removePrefix("sha256:").lowercase()
-            return@runCatching Release(
+            found = Release(
                 tag = tag,
                 version = tag.removePrefix("v").removePrefix("V"),
                 apkUrl = a.optString("browser_download_url").trim(),
@@ -54,8 +61,18 @@ object UpdateChecker {
                 size = a.optLong("size", 0L)
             )
         }
-        null
+        val r = found ?: return@runCatching null
+        // مفيش بصمة جوه الريليس؟ الريليس بينشرها في ملف جنبه، فنقراها من هناك قبل أي تنزيل
+        if (r.sha256.isBlank() && sidecar.isNotEmpty()) {
+            val s = shaFromText(get(sidecar) ?: "")
+            if (s.isNotEmpty()) return@runCatching r.copy(sha256 = s)
+        }
+        r
     }.getOrNull()
+
+    /** أول بصمة sha256 (٦٤ حرف hex) في ملف البصمة المنشور. */
+    fun shaFromText(text: String): String =
+        Regex("\\b[0-9a-fA-F]{64}\\b").find(text)?.value?.lowercase() ?: ""
 
     fun sha256(f: File): String = runCatching {
         val md = MessageDigest.getInstance("SHA-256")
